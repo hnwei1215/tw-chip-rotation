@@ -165,28 +165,46 @@ def sync_warehouse(
         latest_trading_day: date | None = None
 
         for d in twse.iter_dates(s_date, e_date):
-            tw_px, taiex_c = twse.fetch_daily_prices_and_taiex(d)
+            try:
+                tw_px, taiex_c = twse.fetch_daily_prices_and_taiex(d)
+            except Exception as e:
+                print(f"[warn] TWSE prices failed for {d}: {e}")
+                continue
             if tw_px.empty:
                 continue  # Holiday or non-trading day
             latest_trading_day = d
             if taiex_c > 0:
                 taiex_map[d] = taiex_c
-            otc_px = tpex.fetch_daily_prices(d)
+            try:
+                otc_px = tpex.fetch_daily_prices(d)
+            except Exception as e:
+                print(f"[warn] TPEX prices failed for {d}: {e}")
+                otc_px = pd.DataFrame()
             day_px = pd.concat([tw_px, otc_px], ignore_index=True)
-            # Keep tracked stocks + ETFs (plus broad market for accurate liquid calculations)
             day_px_tracked = day_px[day_px["stock_id"].isin(tracked_set)].copy()
             px_map = dict(zip(day_px["stock_id"], day_px["close"]))
             px_frames.append(day_px_tracked if not day_px_tracked.empty else day_px)
 
-            tw_inst = twse.fetch_daily_institutional(d, px_map)
-            otc_inst = tpex.fetch_daily_institutional(d, px_map)
+            try:
+                tw_inst = twse.fetch_daily_institutional(d, px_map)
+            except Exception as e:
+                print(f"[warn] TWSE inst failed for {d}: {e}")
+                tw_inst = pd.DataFrame()
+            try:
+                otc_inst = tpex.fetch_daily_institutional(d, px_map)
+            except Exception as e:
+                print(f"[warn] TPEX inst failed for {d}: {e}")
+                otc_inst = pd.DataFrame()
             day_inst = pd.concat([tw_inst, otc_inst], ignore_index=True)
             if not day_inst.empty:
                 inst_frames.append(day_inst[day_inst["stock_id"].isin(tracked_set)])
 
-            day_margin = twse.fetch_daily_margin_short(d)
-            if not day_margin.empty:
-                margin_frames.append(day_margin[day_margin["stock_id"].isin(tracked_set)])
+            try:
+                day_margin = twse.fetch_daily_margin_short(d)
+                if not day_margin.empty:
+                    margin_frames.append(day_margin[day_margin["stock_id"].isin(tracked_set)])
+            except Exception as e:
+                print(f"[warn] TWSE margin failed for {d}: {e}")
 
         # Futures OI: fetch latest TAIFEX OpenAPI + historical FinMind TX OI for multi-day Z-score when available
         fut_frames = []
@@ -196,11 +214,14 @@ def sync_warehouse(
             if not fm_fut.empty:
                 fm_fut["taiex_close"] = fm_fut["trade_date"].map(lambda x: taiex_map.get(x, 0.0))
                 fut_frames.append(fm_fut)
-        except Exception:
-            pass
-        latest_taifex = taifex.fetch_latest_futures_oi(taiex_map=taiex_map)
-        if not latest_taifex.empty:
-            fut_frames.append(latest_taifex)
+        except Exception as e:
+            print(f"[warn] FinMind futures backfill skipped: {e}")
+        try:
+            latest_taifex = taifex.fetch_latest_futures_oi(taiex_map=taiex_map)
+            if not latest_taifex.empty:
+                fut_frames.append(latest_taifex)
+        except Exception as e:
+            print(f"[warn] TAIFEX OpenAPI skipped: {e}")
 
         # Ensure every trading day with taiex_map has at least a TX row so regime_df aligns cleanly
         fut_df = pd.concat(fut_frames, ignore_index=True) if fut_frames else pd.DataFrame()
@@ -230,12 +251,20 @@ def sync_warehouse(
                 ]
             )
 
-        tdcc_df = tdcc.fetch_latest_tdcc()
-        if not tdcc_df.empty:
-            tdcc_df = tdcc_df[tdcc_df["stock_id"].isin(tracked_set)]
+        try:
+            tdcc_df = tdcc.fetch_latest_tdcc()
+            if not tdcc_df.empty:
+                tdcc_df = tdcc_df[tdcc_df["stock_id"].isin(tracked_set)]
+        except Exception as e:
+            print(f"[warn] TDCC open data unreachable (common from overseas cloud runners): {e}")
+            tdcc_df = pd.DataFrame()
 
         etf_date = latest_trading_day or e_date
-        etf_df = etf_prov.fetch_twse_live_etf_nav(etf_date, etfs)
+        try:
+            etf_df = etf_prov.fetch_twse_live_etf_nav(etf_date, etfs)
+        except Exception as e:
+            print(f"[warn] TWSE live ETF NAV skipped: {e}")
+            etf_df = pd.DataFrame()
 
         counts["daily_prices"] = wh.upsert_df("daily_prices", pd.concat(px_frames, ignore_index=True) if px_frames else pd.DataFrame())
         counts["daily_institutional"] = wh.upsert_df("daily_institutional", pd.concat(inst_frames, ignore_index=True) if inst_frames else pd.DataFrame())
