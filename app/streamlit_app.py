@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 import sys
 import pandas as pd
@@ -17,7 +18,7 @@ from tw_chip_rotation.config import load_config
 from tw_chip_rotation.features.pipeline import build_all_features
 from tw_chip_rotation.models.baseline import score_baseline_themes
 from tw_chip_rotation.models.ml_ranker import run_walk_forward_ml
-from tw_chip_rotation.providers.sync import sync_warehouse
+from tw_chip_rotation.providers.sync import load_static_configs_to_warehouse, sync_warehouse
 from tw_chip_rotation.storage.warehouse import Warehouse
 from tw_chip_rotation.themes.dynamic_cluster import detect_emerging_clusters
 
@@ -53,6 +54,8 @@ def load_pipeline_bundle(root_str: str, cache_key: float):
         counts = wh.table_counts()
         if counts.get("daily_prices", 0) == 0:
             sync_warehouse(cfg, wh, mode="synthetic")
+        elif counts.get("theme_constituents", 0) == 0 or counts.get("etf_rebalance_events", 0) == 0:
+            load_static_configs_to_warehouse(cfg, wh, snapshot_date=date.today())
         data_mode = wh.get_metadata("data_mode", "unknown") or "unknown"
         last_sync = wh.get_metadata("last_sync_ts", "N/A") or "N/A"
         bundle = build_all_features(cfg, wh, save_to_db=False)
