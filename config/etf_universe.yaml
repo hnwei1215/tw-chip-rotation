@@ -1,0 +1,119 @@
+# 追蹤之大型被動 ETF（用於拆解投信主動 vs. 被動籌碼）與主題型 ETF（作為題材資金溫度計）
+major_passive_etfs:
+  - etf_id: "0050"
+    name: "元大台灣50"
+    category: "market_cap"
+    issuer: "yuanta"
+    rebalance_months: [3, 6, 9, 12]
+    approx_weights:
+      "2330": 0.52
+      "2317": 0.055
+      "2454": 0.048
+      "2308": 0.025
+      "2382": 0.022
+      "2881": 0.020
+      "2882": 0.018
+      "2891": 0.016
+      "2303": 0.014
+      "3711": 0.014
+
+  - etf_id: "0056"
+    name: "元大高股息"
+    category: "high_dividend"
+    issuer: "yuanta"
+    rebalance_months: [6, 12]
+    approx_weights:
+      "2603": 0.048
+      "2303": 0.042
+      "3034": 0.040
+      "2357": 0.038
+      "2379": 0.036
+      "2301": 0.034
+      "2891": 0.032
+      "2382": 0.030
+      "3231": 0.028
+      "2347": 0.026
+
+  - etf_id: "00878"
+    name: "國泰永續高股息"
+    category: "high_dividend"
+    issuer: "cathay"
+    rebalance_months: [5, 11]
+    approx_weights:
+      "2454": 0.045
+      "3034": 0.042
+      "2303": 0.040
+      "2357": 0.038
+      "2379": 0.035
+      "2881": 0.034
+      "2882": 0.032
+      "2891": 0.031
+      "3231": 0.030
+      "2301": 0.028
+
+  - etf_id: "00919"
+    name: "群益台灣精選高息"
+    category: "high_dividend"
+    issuer: "capital"
+    rebalance_months: [5, 12]
+    approx_weights:
+      "2603": 0.095
+      "2303": 0.088
+      "2454": 0.075
+      "3034": 0.070
+      "2891": 0.068
+      "2379": 0.055
+      "6176": 0.045
+      "3702": 0.042
+      "2347": 0.040
+
+  - etf_id: "00929"
+    name: "復華台灣科技優息"
+    category: "high_dividend_tech"
+    issuer: "fuhwa"
+    rebalance_months: [6]
+    approx_weights:
+      "2454": 0.078
+      "2303": 0.072
+      "3034": 0.065
+      "2379": 0.055
+      "3711": 0.052
+      "2301": 0.048
+      "2449": 0.044
+      "6176": 0.040
+      "2347": 0.038
+
+  - etf_id: "00940"
+    name: "元大台灣價值高息"
+    category: "high_dividend"
+    issuer: "yuanta"
+    rebalance_months: [5, 11]
+    approx_weights:
+      "2603": 0.080
+      "2303": 0.045
+      "2454": 0.042
+      "3034": 0.038
+      "2379": 0.036
+      "6176": 0.035
+      "2891": 0.034
+      "2347": 0.032
+
+thematic_etfs:
+  - etf_id: "00881"
+    name: "國泰台灣5G+"
+    mapped_themes: ["ai_server", "semiconductor_ic_design", "pcb_ccl_abf"]
+  - etf_id: "00891"
+    name: "中信關鍵半導體"
+    mapped_themes: ["semiconductor_ic_design", "cowos_advanced_pkg"]
+  - etf_id: "00892"
+    name: "富邦台灣半導體"
+    mapped_themes: ["semiconductor_ic_design", "cowos_advanced_pkg"]
+  - etf_id: "00927"
+    name: "群益半導體收益"
+    mapped_themes: ["semiconductor_ic_design", "high_dividend_etf_core"]
+  - etf_id: "00935"
+    name: "野村臺灣新科技50"
+    mapped_themes: ["ai_server", "silicon_photonics_cpo", "robotics_automation"]
+  - etf_id: "00896"
+    name: "中信綠能及電動車"
+    mapped_themes: ["green_energy_storage", "ev_automotive", "heavy_power_grid"]

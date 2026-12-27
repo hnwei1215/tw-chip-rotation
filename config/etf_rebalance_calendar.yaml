@@ -1,0 +1,107 @@
+# 大型 ETF 定期換股審核事件表（可透過官方公告與工具持續擴充）
+# transition_days: 換股生效前後投信分批調整天數
+events:
+  - etf_id: "0056"
+    announce_date: "2023-06-02"
+    effective_date: "2023-06-19"
+    transition_days: 5
+    additions: ["2382", "3231", "2356", "2376", "2357"]
+    deletions: ["2609", "2615"]
+
+  - etf_id: "00878"
+    announce_date: "2023-05-30"
+    effective_date: "2023-06-01"
+    transition_days: 3
+    additions: ["3231", "3711"]
+    deletions: ["2357"]
+
+  - etf_id: "0056"
+    announce_date: "2023-12-01"
+    effective_date: "2023-12-18"
+    transition_days: 5
+    additions: ["2891", "2347", "2379"]
+    deletions: ["2609"]
+
+  - etf_id: "00940"
+    announce_date: "2024-03-18"
+    effective_date: "2024-04-01"
+    transition_days: 8
+    additions: ["2603", "2303", "2454", "3034", "6176", "2347", "2891"]
+    deletions: []
+
+  - etf_id: "00919"
+    announce_date: "2024-05-31"
+    effective_date: "2024-06-03"
+    transition_days: 5
+    additions: ["2891", "2603", "2347", "2303"]
+    deletions: ["2357", "3231"]
+
+  - etf_id: "00878"
+    announce_date: "2024-05-31"
+    effective_date: "2024-06-03"
+    transition_days: 5
+    additions: ["2303", "2891", "2357"]
+    deletions: ["2356"]
+
+  - etf_id: "00929"
+    announce_date: "2024-06-26"
+    effective_date: "2024-06-27"
+    transition_days: 5
+    additions: ["2317", "2382", "2449", "3711"]
+    deletions: ["3034"]
+
+  - etf_id: "00940"
+    announce_date: "2024-11-18"
+    effective_date: "2024-11-19"
+    transition_days: 5
+    additions: ["2610", "2618", "2890"]
+    deletions: ["2303", "2347"]
+
+  - etf_id: "0056"
+    announce_date: "2024-12-06"
+    effective_date: "2024-12-23"
+    transition_days: 5
+    additions: ["2603", "2618", "2891", "2308"]
+    deletions: ["3231", "2356"]
+
+  - etf_id: "00919"
+    announce_date: "2024-12-17"
+    effective_date: "2024-12-18"
+    transition_days: 5
+    additions: ["2881", "2882", "2618"]
+    deletions: ["3034"]
+
+  - etf_id: "00878"
+    announce_date: "2025-05-29"
+    effective_date: "2025-06-02"
+    transition_days: 5
+    additions: ["2615", "2890", "2382"]
+    deletions: ["2301"]
+
+  - etf_id: "00919"
+    announce_date: "2025-06-02"
+    effective_date: "2025-06-04"
+    transition_days: 5
+    additions: ["2881", "2882", "2603", "2454"]
+    deletions: ["2347"]
+
+  - etf_id: "0056"
+    announce_date: "2025-12-05"
+    effective_date: "2025-12-22"
+    transition_days: 5
+    additions: ["2317", "2308", "2891"]
+    deletions: ["2609"]
+
+  - etf_id: "00919"
+    announce_date: "2026-06-01"
+    effective_date: "2026-06-03"
+    transition_days: 5
+    additions: ["2881", "2882", "2382", "2603"]
+    deletions: ["2301"]
+
+  - etf_id: "0056"
+    announce_date: "2026-12-04"
+    effective_date: "2026-12-21"
+    transition_days: 5
+    additions: ["2317", "2382", "2891", "2308"]
+    deletions: ["2356"]

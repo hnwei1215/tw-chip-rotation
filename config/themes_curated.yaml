@@ -1,0 +1,85 @@
+# 顯性台股題材／概念股庫（支援多標籤與生效起始日 effective_date，降低歷史回測前視偏差）
+themes:
+  - theme_id: "ai_server"
+    name: "AI伺服器與散熱機殼"
+    effective_date: "2023-01-01"
+    heavyweight_bias: 0.65
+    stocks: ["2382", "3231", "6669", "2356", "2376", "2317", "2308", "3017", "3324", "2383", "2368", "8210", "2059"]
+
+  - theme_id: "cowos_advanced_pkg"
+    name: "CoWoS與先進封裝設備"
+    effective_date: "2023-04-01"
+    heavyweight_bias: 0.45
+    stocks: ["2330", "3711", "3131", "3583", "6187", "6640", "3680", "2449", "5443", "2464", "6139"]
+
+  - theme_id: "silicon_photonics_cpo"
+    name: "矽光子與CPO光通訊"
+    effective_date: "2023-09-01"
+    heavyweight_bias: 0.15
+    stocks: ["3363", "3450", "4979", "3163", "6442", "4908", "3081", "3234", "4977", "2345"]
+
+  - theme_id: "semiconductor_ic_design"
+    name: "半導體權值與IC設計"
+    effective_date: "2021-01-01"
+    heavyweight_bias: 0.90
+    stocks: ["2330", "2454", "2303", "3034", "2379", "3661", "3443", "5269", "6415", "3529", "2408", "2344", "8299"]
+
+  - theme_id: "heavy_power_grid"
+    name: "重電與強韌電網"
+    effective_date: "2022-06-01"
+    heavyweight_bias: 0.10
+    stocks: ["1519", "1513", "1503", "1514", "1504", "1609", "1605", "1608"]
+
+  - theme_id: "green_energy_storage"
+    name: "綠能儲能與太陽能"
+    effective_date: "2021-01-01"
+    heavyweight_bias: 0.15
+    stocks: ["9958", "6806", "3708", "6443", "3576", "6244", "6477", "2308", "1513", "6869"]
+
+  - theme_id: "defense_aerospace"
+    name: "軍工航太與無人機"
+    effective_date: "2022-03-01"
+    heavyweight_bias: 0.10
+    stocks: ["2634", "8033", "2645", "8222", "4541", "5284", "6829", "2208", "3004"]
+
+  - theme_id: "robotics_automation"
+    name: "機器人與工業自動化"
+    effective_date: "2024-03-01"
+    heavyweight_bias: 0.20
+    stocks: ["2359", "2049", "1590", "2308", "2354", "6188", "2464", "8374", "4562", "4510"]
+
+  - theme_id: "shipping_logistics"
+    name: "貨櫃散裝與航空航運"
+    effective_date: "2021-01-01"
+    heavyweight_bias: 0.35
+    stocks: ["2603", "2609", "2615", "2606", "2637", "2605", "2610", "2618"]
+
+  - theme_id: "financials_high_div"
+    name: "金融權值與防禦高息"
+    effective_date: "2021-01-01"
+    heavyweight_bias: 0.80
+    stocks: ["2881", "2882", "2891", "2886", "2884", "2885", "2892", "2880", "2887", "2890", "2883"]
+
+  - theme_id: "biotech_pharma"
+    name: "生技新藥與醫材"
+    effective_date: "2021-01-01"
+    heavyweight_bias: 0.05
+    stocks: ["6446", "6472", "1795", "4743", "4123", "4147", "6547", "4162", "1760"]
+
+  - theme_id: "ev_automotive"
+    name: "電動車與車用電子"
+    effective_date: "2021-01-01"
+    heavyweight_bias: 0.35
+    stocks: ["2308", "2317", "3665", "2355", "6279", "1319", "1536", "2201", "2207"]
+
+  - theme_id: "pcb_ccl_abf"
+    name: "PCB載板與銅箔基板"
+    effective_date: "2021-01-01"
+    heavyweight_bias: 0.25
+    stocks: ["3037", "8046", "3189", "2383", "6274", "6213", "2313", "2368", "4958"]
+
+  - theme_id: "high_dividend_etf_core"
+    name: "大型高股息ETF核心股"
+    effective_date: "2022-01-01"
+    heavyweight_bias: 0.55
+    stocks: ["2303", "2454", "2357", "3034", "2379", "2603", "3231", "2382", "2891", "2347", "3702", "2301", "6176", "5347"]

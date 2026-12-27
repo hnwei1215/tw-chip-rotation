@@ -1,0 +1,21 @@
+# Python & Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local heavy DuckDB binary, raw caches & runtime logs
+# (Compact data/parquet/*.parquet ~7.8 MB IS tracked for fast GitHub Actions bootstrap!)
+data/warehouse.duckdb
+data/warehouse.duckdb.wal
+data/raw/
+logs/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,90 @@
+name: Daily Taiwan Chip Rotation Report & GitHub Pages
+
+on:
+  schedule:
+    # 週一～週五 16:50 台北時間 (UTC 08:50)：三大法人＋外資期貨未平倉＋ETF 即時申贖初版快報
+    - cron: "50 8 * * 1-5"
+    # 週一～週五 20:50 台北時間 (UTC 12:50)：融資融券＋當沖＋借券完整定案版
+    - cron: "50 12 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tw-chip-daily-report
+  cancel-in-progress: false
+
+jobs:
+  daily-post-market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync Python 3.12 dependencies
+        run: uv sync --python 3.12
+
+      - name: Sync live Taiwan market post-market data (TWSE/TPEX/TAIFEX/TDCC/ETF)
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+        run: uv run python -m tw_chip_rotation.cli sync --mode live
+
+      - name: Generate daily post-market Markdown & HTML decision reports
+        run: uv run python -m tw_chip_rotation.cli daily-report
+
+      - name: Upload daily report artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tw-chip-daily-reports
+          path: reports/
+          retention-days: 90
+
+      - name: Upload reports folder for GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: reports/
+
+      - name: Commit updated reports and Parquet warehouse snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/ data/parquet/
+          if git diff --cached --quiet; then
+            echo "No changes to commit (likely Taiwan market holiday)."
+          else
+            TZ=Asia/Taipei TODAY=$(date +%Y-%m-%d)
+            git commit -m "chore(report): update Taiwan post-market chip report (${TODAY})"
+            git push
+          fi
+
+      - name: Optional Telegram notification (if secrets configured)
+        if: ${{ secrets.TELEGRAM_BOT_TOKEN != '' && secrets.TELEGRAM_CHAT_ID != '' }}
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          LATEST_MD=$(ls -1t reports/daily_*.md | head -n 1)
+          SUMMARY=$(head -n 28 "$LATEST_MD")
+          curl -sS -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            -d "chat_id=${TG_CHAT}" \
+            --data-urlencode "text=${SUMMARY}"
+
+  deploy-pages:
+    needs: daily-post-market
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy reports to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

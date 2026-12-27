@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tw-chip-rotation"
+version = "0.1.0"
+description = "Taiwan stock theme-level chip flow rotation, foreign spot-futures settlement strategy, and ETF rebalancing backtest & daily decision system"
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=1.1.0",
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "scikit-learn>=1.5.0",
+    "lightgbm>=4.5.0",
+    "streamlit>=1.40.0",
+    "plotly>=5.24.0",
+    "pyyaml>=6.0.2",
+    "requests>=2.32.0",
+    "beautifulsoup4>=4.12.3",
+    "lxml>=5.3.0",
+    "networkx>=3.3",
+    "python-dateutil>=2.9.0",
+    "typer>=0.12.5",
+    "rich>=13.9.0",
+    "pyarrow>=17.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[project.scripts]
+tw-chip = "tw_chip_rotation.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
