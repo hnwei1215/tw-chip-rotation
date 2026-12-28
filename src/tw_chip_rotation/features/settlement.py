@@ -133,6 +133,8 @@ def compute_futures_settlement_regime(
     spot_std = spot_3d.rolling(60, min_periods=15).std().replace(0, np.nan)
     df["foreign_spot_3d_z"] = (spot_3d / spot_std).fillna(0.0).clip(-3.5, 3.5)
 
+    # Guard against isolated zero/missing TAIEX closes before computing moving averages
+    df["taiex_close"] = df["taiex_close"].where(df["taiex_close"] > 0, np.nan).ffill().bfill().fillna(0.0)
     # TAIEX 20-day (monthly) & 60-day (quarterly) trend filters to distinguish
     # bull-market foreign hedging arbitrage from genuine bearish breakdown
     df["taiex_ma20"] = df["taiex_close"].rolling(20, min_periods=5).mean()
