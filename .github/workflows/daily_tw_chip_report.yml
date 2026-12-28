@@ -2,10 +2,10 @@ name: Daily Taiwan Chip Rotation Report & GitHub Pages
 
 on:
   schedule:
-    # 週一～週五 16:50 台北時間 (UTC 08:50)：三大法人＋外資期貨未平倉＋ETF 即時申贖初版快報
-    - cron: "50 8 * * 1-5"
-    # 週一～週五 20:50 台北時間 (UTC 12:50)：融資融券＋當沖＋借券完整定案版
-    - cron: "50 12 * * 1-5"
+    # 週一～週五 17:17 台北時間 (UTC 09:17，離峰分鐘避免 GitHub 整點尖峰漏觸發)：初版快報
+    - cron: "17 9 * * 1-5"
+    # 週一～週五 21:13 台北時間 (UTC 13:13，離峰分鐘)：融資融券＋當沖＋借券完整定案版
+    - cron: "13 13 * * 1-5"
   workflow_dispatch:
 
 permissions:
