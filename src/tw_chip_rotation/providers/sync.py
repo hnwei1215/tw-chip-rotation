@@ -206,14 +206,16 @@ def sync_warehouse(
             except Exception as e:
                 print(f"[warn] TWSE margin failed for {d}: {e}")
 
-        # Futures OI: fetch latest TAIFEX OpenAPI + historical FinMind TX OI for multi-day Z-score when available
+        # Futures OI: fetch latest TAIFEX OpenAPI + historical FinMind TX OI (with 90d TAIEX)
         fut_frames = []
         try:
             fm = FinMindProvider(min_interval_sec=0.4)
-            fm_fut = fm.fetch_futures_oi(s_date - timedelta(days=90), e_date)
+            fm_taiex = fm.fetch_taiex_index(s_date - timedelta(days=95), e_date)
+            merged_taiex = {**fm_taiex, **taiex_map}  # TWSE live overrides latest days when available
+            fm_fut = fm.fetch_futures_oi(s_date - timedelta(days=90), e_date, taiex_map=merged_taiex)
             if not fm_fut.empty:
-                fm_fut["taiex_close"] = fm_fut["trade_date"].map(lambda x: taiex_map.get(x, 0.0))
                 fut_frames.append(fm_fut)
+            taiex_map = merged_taiex
         except Exception as e:
             print(f"[warn] FinMind futures backfill skipped: {e}")
         try:
@@ -229,7 +231,9 @@ def sync_warehouse(
             fut_df = fut_df.drop_duplicates(subset=["trade_date", "contract"], keep="last").sort_values(["contract", "trade_date"])
             fut_df["foreign_oi_chg"] = fut_df.groupby("contract")["foreign_oi_net"].diff().fillna(0.0)
             for td, txc in taiex_map.items():
-                fut_df.loc[(fut_df["trade_date"] == td) & (fut_df["taiex_close"] == 0), "taiex_close"] = txc
+                if txc > 0:
+                    fut_df.loc[(fut_df["trade_date"] == td) & (fut_df["taiex_close"] <= 0), "taiex_close"] = txc
+                    fut_df.loc[(fut_df["trade_date"] == td) & (fut_df["tx_close"] <= 0), "tx_close"] = txc
         elif taiex_map:
             fut_df = pd.DataFrame(
                 [
