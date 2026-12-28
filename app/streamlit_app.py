@@ -50,11 +50,12 @@ st.markdown(
 def load_pipeline_bundle(root_str: str, cache_key: float):
     _ = cache_key
     cfg = load_config(root_str)
-    # On Streamlit Community Cloud, if git pull updates data/parquet/*.parquet while an older
+    # On Streamlit Community Cloud, if git pull updates any data/parquet/*.parquet while an older
     # local warehouse.duckdb exists on container disk, rebuild DuckDB cleanly from Parquet.
-    pq_prices = cfg.parquet_dir / "daily_prices.parquet"
-    if pq_prices.exists() and cfg.db_path.exists():
-        if pq_prices.stat().st_mtime > cfg.db_path.stat().st_mtime + 2.0:
+    pq_files = list(cfg.parquet_dir.glob("*.parquet")) if cfg.parquet_dir.exists() else []
+    newest_pq = max((p.stat().st_mtime for p in pq_files), default=0.0)
+    if newest_pq > 0 and cfg.db_path.exists():
+        if newest_pq > cfg.db_path.stat().st_mtime + 2.0:
             cfg.db_path.unlink(missing_ok=True)
     with Warehouse(cfg.db_path, cfg.parquet_dir) as wh:
         counts = wh.table_counts()
@@ -75,9 +76,9 @@ def main() -> None:
     st.title("台股題材籌碼趨勢・外資期現貨結算・ETF換股輪動系統")
 
     db_file = ROOT / "data" / "warehouse.duckdb"
-    pq_file = ROOT / "data" / "parquet" / "daily_prices.parquet"
+    pq_dir = ROOT / "data" / "parquet"
     db_mtime = db_file.stat().st_mtime if db_file.exists() else 0.0
-    pq_mtime = pq_file.stat().st_mtime if pq_file.exists() else 0.0
+    pq_mtime = max((p.stat().st_mtime for p in pq_dir.glob("*.parquet")), default=0.0) if pq_dir.exists() else 0.0
     cache_key = max(db_mtime, pq_mtime)
     cfg, data_mode, last_sync, bundle, curated, etf_flow, rebal_events = load_pipeline_bundle(str(ROOT), cache_key)
 
