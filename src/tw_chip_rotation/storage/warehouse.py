@@ -178,11 +178,14 @@ class Warehouse:
     """DuckDB + Parquet analytical storage for Taiwan chip rotation system."""
 
     def __init__(self, db_path: Path | str, parquet_dir: Path | str | None = None) -> None:
+        self.is_memory = str(db_path) == ":memory:"
         self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.parquet_dir = Path(parquet_dir) if parquet_dir else self.db_path.parent / "parquet"
-        self.parquet_dir.mkdir(parents=True, exist_ok=True)
-        self.conn = duckdb.connect(str(self.db_path))
+        if not self.is_memory:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.parquet_dir = Path(parquet_dir) if parquet_dir else (Path("data/parquet") if self.is_memory else self.db_path.parent / "parquet")
+        if not self.is_memory:
+            self.parquet_dir.mkdir(parents=True, exist_ok=True)
+        self.conn = duckdb.connect(":memory:" if self.is_memory else str(self.db_path))
         self.init_schema()
         self.bootstrap_from_parquet_if_empty()
 
@@ -190,9 +193,8 @@ class Warehouse:
         self.conn.execute(SCHEMA_SQL)
 
     def bootstrap_from_parquet_if_empty(self) -> dict[str, int]:
-        """Automatically hydrate an empty DuckDB warehouse from tracked Parquet files (e.g., on GitHub Actions)."""
-        existing_px = int(self.conn.execute("SELECT COUNT(*) FROM daily_prices").fetchone()[0])
-        if existing_px > 0 or not self.parquet_dir.exists():
+        """Automatically hydrate any empty core DuckDB tables from tracked Parquet files."""
+        if not self.parquet_dir.exists():
             return {}
         loaded: dict[str, int] = {}
         for tbl in [
@@ -204,13 +206,16 @@ class Warehouse:
             "etf_daily_flow",
             "daily_theme_features",
         ]:
+            existing_cnt = int(self.conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0])
+            if existing_cnt > 0:
+                continue
             pq = self.parquet_dir / f"{tbl}.parquet"
             if not pq.exists():
                 continue
             df = pd.read_parquet(pq)
             if not df.empty:
                 loaded[tbl] = self.upsert_df(tbl, df)
-        if loaded:
+        if loaded and not self.get_metadata("data_mode"):
             self.set_metadata("data_mode", "finmind_live")
         return loaded
 
@@ -279,6 +284,7 @@ class Warehouse:
         return counts
 
     def export_parquet(self, tables: Iterable[str] | None = None) -> list[Path]:
+        self.parquet_dir.mkdir(parents=True, exist_ok=True)
         target_tables = list(tables) if tables else [
             "daily_prices",
             "daily_institutional",

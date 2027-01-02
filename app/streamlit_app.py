@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 import sys
+import threading
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -46,29 +47,40 @@ st.markdown(
 )
 
 
+_DB_LOCK = threading.Lock()
+
+
 @st.cache_data(ttl=300)
 def load_pipeline_bundle(root_str: str, cache_key: float):
     _ = cache_key
     cfg = load_config(root_str)
-    # On Streamlit Community Cloud, if git pull updates any data/parquet/*.parquet while an older
-    # local warehouse.duckdb exists on container disk, rebuild DuckDB cleanly from Parquet.
+    # On Streamlit Community Cloud, warehouse.duckdb is not tracked in git (only data/parquet/*.parquet is).
+    # Load directly into an in-memory DuckDB whenever Parquet is the authoritative source (no local DB or
+    # Parquet is newer than DB), avoiding cross-thread file locks, stale WALs, and partial disk bootstraps.
     pq_files = list(cfg.parquet_dir.glob("*.parquet")) if cfg.parquet_dir.exists() else []
     newest_pq = max((p.stat().st_mtime for p in pq_files), default=0.0)
-    if newest_pq > 0 and cfg.db_path.exists():
-        if newest_pq > cfg.db_path.stat().st_mtime + 2.0:
-            cfg.db_path.unlink(missing_ok=True)
-    with Warehouse(cfg.db_path, cfg.parquet_dir) as wh:
-        counts = wh.table_counts()
-        if counts.get("daily_prices", 0) == 0:
-            sync_warehouse(cfg, wh, mode="synthetic")
-        elif counts.get("theme_constituents", 0) == 0 or counts.get("etf_rebalance_events", 0) == 0:
-            load_static_configs_to_warehouse(cfg, wh, snapshot_date=date.today())
-        data_mode = wh.get_metadata("data_mode", "unknown") or "unknown"
-        last_sync = wh.get_metadata("last_sync_ts", "N/A") or "N/A"
-        bundle = build_all_features(cfg, wh, save_to_db=False)
-        curated = wh.query_df("SELECT * FROM theme_constituents WHERE track = 'curated'")
-        etf_flow = wh.query_df("SELECT * FROM etf_daily_flow")
-        rebal_events = wh.query_df("SELECT * FROM etf_rebalance_events")
+    use_memory_db = False
+    with _DB_LOCK:
+        if newest_pq > 0:
+            if not cfg.db_path.exists():
+                use_memory_db = True
+            elif newest_pq > cfg.db_path.stat().st_mtime + 2.0:
+                cfg.db_path.unlink(missing_ok=True)
+                Path(f"{cfg.db_path}.wal").unlink(missing_ok=True)
+                use_memory_db = True
+        db_target: Path | str = ":memory:" if use_memory_db else cfg.db_path
+        with Warehouse(db_target, cfg.parquet_dir) as wh:
+            counts = wh.table_counts()
+            if counts.get("daily_prices", 0) == 0:
+                sync_warehouse(cfg, wh, mode="synthetic")
+            elif counts.get("theme_constituents", 0) == 0 or counts.get("etf_rebalance_events", 0) == 0:
+                load_static_configs_to_warehouse(cfg, wh, snapshot_date=date.today())
+            data_mode = wh.get_metadata("data_mode", "unknown") or "unknown"
+            last_sync = wh.get_metadata("last_sync_ts", "N/A") or "N/A"
+            bundle = build_all_features(cfg, wh, save_to_db=False)
+            curated = wh.query_df("SELECT * FROM theme_constituents WHERE track = 'curated'")
+            etf_flow = wh.query_df("SELECT * FROM etf_daily_flow")
+            rebal_events = wh.query_df("SELECT * FROM etf_rebalance_events")
     return cfg, data_mode, last_sync, bundle, curated, etf_flow, rebal_events
 
 
@@ -106,8 +118,29 @@ def main() -> None:
     latest_date = max(cur_scored["trade_date"])
 
     reg = bundle.regime_df.copy()
-    reg["trade_date"] = pd.to_datetime(reg["trade_date"]).dt.date
-    latest_reg = reg[reg["trade_date"] == latest_date].iloc[-1]
+    if reg.empty or "trade_date" not in reg.columns:
+        reg = pd.DataFrame(
+            [
+                {
+                    "trade_date": latest_date,
+                    "regime": "NEUTRAL",
+                    "foreign_oi_net": 0.0,
+                    "foreign_oi_chg_3d": 0.0,
+                    "retail_mtx_long_short_ratio": 0.0,
+                    "foreign_oi_z": 0.0,
+                    "days_to_monthly_expiry": 99,
+                    "days_to_weekly_expiry": 99,
+                    "days_to_ftse_expiry": 99,
+                    "taiex_close": 0.0,
+                }
+            ]
+        )
+        st.warning("期貨未平倉資料暫時為空，大盤結算雷達已切換為中性預設值。")
+    else:
+        reg["trade_date"] = pd.to_datetime(reg["trade_date"]).dt.date
+        reg = reg.sort_values("trade_date")
+    reg_upto = reg[reg["trade_date"] <= latest_date]
+    latest_reg = reg_upto.iloc[-1] if not reg_upto.empty else reg.iloc[-1]
 
     tab1, tab2, tab3, tab4, tab5 = st.tabs(
         [
